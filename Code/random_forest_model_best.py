@@ -57,7 +57,7 @@ model = RandomForestRegressor(
     min_samples_leaf=25,
     random_state=42,
     n_jobs=2,
-    verbose=1
+    verbose=2
 )
 
 
@@ -115,7 +115,7 @@ importance.to_csv(
 
 
 # Create submission ZIP
-with ZipFile(OUTPUT / "submission1.zip", "w") as zip_file:
+with ZipFile(OUTPUT / "submission0.zip", "w") as zip_file:
 
     zip_file.write(
         OUTPUT / "predictions_combined.csv",
