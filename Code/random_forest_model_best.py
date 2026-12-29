@@ -9,12 +9,12 @@ from sklearn.ensemble import RandomForestRegressor
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUTPUT = ROOT / "output"
-
+radius = 1000
 
 # Load datasets
-train_data = pd.read_csv(OUTPUT / "train_features.csv")
+train_data = pd.read_csv(OUTPUT / f"train_features_radius{radius}.csv")
 
-test_data = pd.read_csv(OUTPUT / "test_features.csv")
+test_data = pd.read_csv(OUTPUT / f"test_features_radius{radius}.csv")
 
 methylation = pd.read_csv(
     DATA / "train_methylation_values.txt",
@@ -67,7 +67,7 @@ submission = pd.DataFrame({
 })
 
 submission.to_csv(
-    OUTPUT / "predictions.csv",
+    OUTPUT / f"predictions.csv",
     index=False,
     header=False
 )
@@ -78,10 +78,10 @@ joblib.dump(model, OUTPUT / "random_forest.joblib")
 
 
 # Create submission ZIP
-with ZipFile(OUTPUT / "submission.zip", "w") as zip_file:
+with ZipFile(OUTPUT / "submission0.zip", "w") as zip_file:
     zip_file.write(
-        OUTPUT / "predictions.csv",
-        arcname="predictions.csv"
+        OUTPUT / f"predictions.csv",
+        arcname=f"predictions.csv"
     )
 
 
