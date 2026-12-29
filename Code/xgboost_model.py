@@ -14,12 +14,12 @@ OUTPUT = ROOT / "output"
 # Load datasets
 train_data = pd.read_csv(
     OUTPUT / "train_features_combined.csv",
-    dtype="float32"
+    dtype="float64"
 )
 
 test_data = pd.read_csv(
     OUTPUT / "test_features_combined.csv",
-    dtype="float32"
+    dtype="float64"
 )
 
 methylation = pd.read_csv(
