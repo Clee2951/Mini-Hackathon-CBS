@@ -9,12 +9,18 @@ from sklearn.ensemble import RandomForestRegressor
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUTPUT = ROOT / "output"
-radius = 1000
+
 
 # Load datasets
-train_data = pd.read_csv(OUTPUT / f"train_features_radius{radius}.csv")
+train_data = pd.read_csv(
+    OUTPUT / "train_features_combined.csv",
+    dtype="float32"
+)
 
-test_data = pd.read_csv(OUTPUT / f"test_features_radius{radius}.csv")
+test_data = pd.read_csv(
+    OUTPUT / "test_features_combined.csv",
+    dtype="float32"
+)
 
 methylation = pd.read_csv(
     DATA / "train_methylation_values.txt",
@@ -26,15 +32,22 @@ methylation = pd.read_csv(
 y = methylation[0]
 
 
-# Select features
+# Select all extracted features
 features = [
-    "gc_pct",
-    "cpg_density_pct"
+    column for column in train_data.columns
+    if column not in ["sequence_id", "position"]
 ]
+
 
 X = train_data[features]
 
 X_test = test_data[features]
+
+
+# Display dataset information
+print("Number of features:", len(features))
+print("Training data shape:", X.shape)
+print("Testing data shape:", X_test.shape)
 
 
 # Define model
@@ -43,7 +56,8 @@ model = RandomForestRegressor(
     max_depth=12,
     min_samples_leaf=25,
     random_state=42,
-    n_jobs=2
+    n_jobs=2,
+    verbose=1
 )
 
 
@@ -67,21 +81,45 @@ submission = pd.DataFrame({
 })
 
 submission.to_csv(
-    OUTPUT / f"predictions.csv",
+    OUTPUT / "predictions_combined.csv",
     index=False,
     header=False
 )
 
 
 # Save trained model
-joblib.dump(model, OUTPUT / "random_forest.joblib")
+joblib.dump(
+    model,
+    OUTPUT / "random_forest_combined.joblib"
+)
+
+
+# Calculate feature importance
+importance = pd.DataFrame({
+    "Feature": features,
+    "Importance": model.feature_importances_
+})
+
+importance = importance.sort_values(
+    "Importance",
+    ascending=False
+)
+
+print("\nTop 20 most important features:")
+print(importance.head(20))
+
+importance.to_csv(
+    OUTPUT / "feature_importance.csv",
+    index=False
+)
 
 
 # Create submission ZIP
-with ZipFile(OUTPUT / "submission0.zip", "w") as zip_file:
+with ZipFile(OUTPUT / "submission1.zip", "w") as zip_file:
+
     zip_file.write(
-        OUTPUT / f"predictions.csv",
-        arcname=f"predictions.csv"
+        OUTPUT / "predictions_combined.csv",
+        arcname="predictions.csv"
     )
 
 
