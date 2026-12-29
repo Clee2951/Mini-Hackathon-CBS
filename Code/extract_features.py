@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUTPUT = ROOT / "output"
 
-RADIUS = 100
+RADIUS = [10, 25, 50, 100, 250, 500, 1000, 2000]
 
 def calculate_features(window):
 
@@ -22,64 +22,64 @@ def calculate_features(window):
     return gc_pct, cpg_pct
 
 def process(split):
+    for radii in RADIUS:
+        # Load DNA sequences
+        with open(DATA / f"{split}_sequences.txt") as f:
+            sequences = [line.strip().upper() for line in f]
 
-    # Load DNA sequences
-    with open(DATA / f"{split}_sequences.txt") as f:
-        sequences = [line.strip().upper() for line in f]
+        # Define input and output file paths
+        index_path = DATA / f"{split}_CpG_index.txt"
+        output_path = OUTPUT / f"{split}_features_radius{radii}.csv"
 
-    # Define input and output file paths
-    index_path = DATA / f"{split}_CpG_index.txt"
-    output_path = OUTPUT / f"{split}_features.csv"
+        # Initialize row counter
+        rows = 0
 
-    # Initialize row counter
-    rows = 0
+        # Open the index file and create the output CSV
+        with open(index_path) as index, open(output_path, "w", newline="") as out:
 
-    # Open the index file and create the output CSV
-    with open(index_path) as index, open(output_path, "w", newline="") as out:
+            writer = csv.writer(out)
 
-        writer = csv.writer(out)
+            # Create column headers
+            writer.writerow([
+                "sequence_id",
+                "position",
+                "gc_pct",
+                "cpg_density_pct"
+            ])
 
-        # Create column headers
-        writer.writerow([
-            "sequence_id",
-            "position",
-            "gc_pct",
-            "cpg_density_pct"
-        ])
+            # Iterate through every target CpG
+            for line in index:
 
-        # Iterate through every target CpG
-        for line in index:
+                # Extract sequence ID and CpG position
+                seq_id, pos = map(int, line.split())
 
-            # Extract sequence ID and CpG position
-            seq_id, pos = map(int, line.split())
+                # Retrieve the corresponding DNA sequence
+                seq = sequences[seq_id]
+            
+                # Verify that the target is a CpG
+                if seq[pos:pos + 2] != "CG":
+                    raise ValueError(
+                        f"Expected CG in {split} sequence {seq_id} at {pos}"
+                    )
 
-            # Retrieve the corresponding DNA sequence
-            seq = sequences[seq_id]
-        
-            # Verify that the target is a CpG
-            if seq[pos:pos + 2] != "CG":
-                raise ValueError(
-                    f"Expected CG in {split} sequence {seq_id} at {pos}"
-                )
+                # Determine window boundaries
+                start = max(0, pos - radii)
+                end = pos + radii + 1
 
-            # Determine window boundaries
-            start = max(0, pos - RADIUS)
-            end = pos + RADIUS + 1
+                # Extract surrounding DNA
+                window = seq[start:end]
 
-            # Extract surrounding DNA
-            window = seq[start:end]
+                # Calculate GC content and CpG density
+                gc, cpg = calculate_features(window)
 
-            # Calculate GC content and CpG density
-            gc, cpg = calculate_features(window)
+                # Save the calculated features
+                writer.writerow([seq_id, pos, gc, cpg])
 
-            # Save the calculated features
-            writer.writerow([seq_id, pos, gc, cpg])
+                # Increment row counter
+                rows += 1
 
-            # Increment row counter
-            rows += 1
-
-    # Print completion message
-    print(f"Saved {rows:,} rows to {output_path}")
+        # Print completion message
+        print(f"Saved {rows:,} rows to {output_path}")
 
 if __name__ == "__main__":
 
