@@ -1,90 +1,127 @@
-import csv
-from operator import pos
+import pandas as pd
+import joblib
 from pathlib import Path
+from zipfile import ZipFile
+from sklearn.ensemble import RandomForestRegressor
 
+
+# File paths
 ROOT = Path(__file__).resolve().parent.parent
-
 DATA = ROOT / "data"
 OUTPUT = ROOT / "output"
 
-radii = [10, 25, 50, 100, 250, 500, 1000, 2000, 4999]
 
-def calculate_features(window):
+# Load datasets
+train_data = pd.read_csv(
+    OUTPUT / "train_features_combined.csv",
+    dtype="float32"
+)
 
-    gc_count = window.count("G") + window.count("C")
+test_data = pd.read_csv(
+    OUTPUT / "test_features_combined.csv",
+    dtype="float32"
+)
 
-    cpg_count = window.count("CG")
+methylation = pd.read_csv(
+    DATA / "train_methylation_values.txt",
+    header=None
+)
 
-    gc_pct = 100 * gc_count / len(window)
 
-    cpg_pct = 100 * cpg_count / (len(window) - 1)
+# Select prediction target
+y = methylation[0]
 
-    return gc_pct, cpg_pct
 
-def process(split):
-    for radius in radii:
-        # Load DNA sequences
-        with open(DATA / f"{split}_sequences.txt") as f:
-            sequences = [line.strip().upper() for line in f]
+# Select all extracted features
+features = [
+    column for column in train_data.columns
+    if column not in ["sequence_id", "position"]
+]
 
-        # Define input and output file paths
-        index_path = DATA / f"{split}_CpG_index.txt"
-        output_path = OUTPUT / f"{split}_features_radius{radius}.csv"
 
-        # Initialize row counter
-        rows = 0
+X = train_data[features]
 
-        # Open the index file and create the output CSV
-        with open(index_path) as index, open(output_path, "w", newline="") as out:
+X_test = test_data[features]
 
-            writer = csv.writer(out)
 
-            # Create column headers
-            writer.writerow([
-                "sequence_id",
-                "position",
-                "gc_pct",
-                "cpg_density_pct"
-            ])
+# Display dataset information
+print("Number of features:", len(features))
+print("Training data shape:", X.shape)
+print("Testing data shape:", X_test.shape)
 
-            # Iterate through every target CpG
-            for line in index:
 
-                # Extract sequence ID and CpG position
-                seq_id, pos = map(int, line.split())
+# Define model
+model = RandomForestRegressor(
+    n_estimators=100,
+    max_depth=12,
+    min_samples_leaf=25,
+    random_state=42,
+    n_jobs=2,
+    verbose=1
+)
 
-                # Retrieve the corresponding DNA sequence
-                seq = sequences[seq_id]
-            
-                # Verify that the target is a CpG
-                if seq[pos:pos + 2] != "CG":
-                    raise ValueError(
-                        f"Expected CG in {split} sequence {seq_id} at {pos}"
-                    )
 
-                # Determine window boundaries
-                start = max(0, pos - radius)
-                end = pos + radius + 1
+# Fit model
+print("Training model...")
 
-                # Extract surrounding DNA
-                window = seq[start:end]
+model.fit(X, y)
 
-                # Calculate GC content and CpG density
-                gc, cpg = calculate_features(window)
+print("Training complete.")
 
-                # Save the calculated features
-                writer.writerow([seq_id, pos, gc, cpg])
 
-                # Increment row counter
-                rows += 1
+# Make predictions
+predictions = model.predict(X_test)
 
-        # Print completion message
-        print(f"Saved {rows:,} rows to {output_path}")
+print(predictions[:10])
 
-if __name__ == "__main__":
 
-    OUTPUT.mkdir(exist_ok=True)
+# Save predictions
+submission = pd.DataFrame({
+    "methylation": predictions
+})
 
-    process("train")
-    process("test")
-    
+submission.to_csv(
+    OUTPUT / "predictions_combined.csv",
+    index=False,
+    header=False
+)
+
+
+# Save trained model
+joblib.dump(
+    model,
+    OUTPUT / "random_forest_combined.joblib"
+)
+
+
+# Calculate feature importance
+importance = pd.DataFrame({
+    "Feature": features,
+    "Importance": model.feature_importances_
+})
+
+importance = importance.sort_values(
+    "Importance",
+    ascending=False
+)
+
+print("\nTop 20 most important features:")
+print(importance.head(20))
+
+importance.to_csv(
+    OUTPUT / "feature_importance.csv",
+    index=False
+)
+
+
+# Create submission ZIP
+with ZipFile(OUTPUT / "submission1.zip", "w") as zip_file:
+
+    zip_file.write(
+        OUTPUT / "predictions_combined.csv",
+        arcname="predictions.csv"
+    )
+
+
+print("Number of predictions:", len(predictions))
+print("Submission saved successfully.")
