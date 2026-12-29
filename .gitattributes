@@ -1,3 +1,5 @@
 /Users/connor/Mini-Hackathon-CBS/Data/test_sequences.txt filter=lfs diff=lfs merge=lfs -text
 /Users/connor/Mini-Hackathon-CBS/Data/train_sequences.txt filter=lfs diff=lfs merge=lfs -text
 Data/train_sequences.txt filter=lfs diff=lfs merge=lfs -text
+/Users/connor/Mini-Hackathon-CBS/output/train_features_combined.csv filter=lfs diff=lfs merge=lfs -text
+/Users/connor/Mini-Hackathon-CBS/output/test_features_combined.csv filter=lfs diff=lfs merge=lfs -text
