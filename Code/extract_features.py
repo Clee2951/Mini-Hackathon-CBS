@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUTPUT = ROOT / "output"
 
-RADIUS = [10, 25, 50, 100, 250, 500, 1000, 2000]
+radii = [10, 25, 50, 100, 250, 500, 1000, 2000, 4999]
 
 def calculate_features(window):
 
@@ -22,14 +22,14 @@ def calculate_features(window):
     return gc_pct, cpg_pct
 
 def process(split):
-    for radii in RADIUS:
+    for radius in radii:
         # Load DNA sequences
         with open(DATA / f"{split}_sequences.txt") as f:
             sequences = [line.strip().upper() for line in f]
 
         # Define input and output file paths
         index_path = DATA / f"{split}_CpG_index.txt"
-        output_path = OUTPUT / f"{split}_features_radius{radii}.csv"
+        output_path = OUTPUT / f"{split}_features_radius{radius}.csv"
 
         # Initialize row counter
         rows = 0
@@ -63,8 +63,8 @@ def process(split):
                     )
 
                 # Determine window boundaries
-                start = max(0, pos - radii)
-                end = pos + radii + 1
+                start = max(0, pos - radius)
+                end = pos + radius + 1
 
                 # Extract surrounding DNA
                 window = seq[start:end]
